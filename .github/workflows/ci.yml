@@ -39,3 +39,19 @@ jobs:
           severity: CRITICAL
           ignore-unfixed: true
           exit-code: '1'
+  docker-image:
+    name: Image Docker et scan Trivy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Construire l'image du serveur
+        run: docker build -f docker/Dockerfile.server -t chat-server:ci .
+
+      - name: Trivy - scan de l'image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: chat-server:ci
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'

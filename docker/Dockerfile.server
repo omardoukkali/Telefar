@@ -1,0 +1,23 @@
+# ---- Étape 1 : compilation ----
+FROM maven:3.9.9-eclipse-temurin-17 AS build
+WORKDIR /app
+COPY pom.xml .
+COPY common/pom.xml common/
+COPY server/pom.xml server/
+COPY client/pom.xml client/
+COPY common/src common/src
+COPY server/src server/src
+RUN mvn -B -q -pl server -am package -DskipTests
+
+# ---- Étape 2 : exécution ----
+FROM eclipse-temurin:17-jre-alpine
+RUN apk upgrade --no-cache
+RUN addgroup -S app && adduser -S app -G app
+WORKDIR /app
+COPY --from=build /app/server/target/chat-server.jar app.jar
+USER app
+EXPOSE 9000
+ENV SERVER_HOST=0.0.0.0 SERVER_PORT=9000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD nc -z 127.0.0.1 9000 || exit 1
+ENTRYPOINT ["java", "-jar", "app.jar"]

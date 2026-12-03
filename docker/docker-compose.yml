@@ -17,6 +17,29 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-
+  server:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.server
+    image: chat-server:local
+    container_name: chat-server
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB}
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "127.0.0.1:9000:9000"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
 volumes:
   chat-db-data:
