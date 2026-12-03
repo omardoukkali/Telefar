@@ -14,11 +14,12 @@ import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
+import com.chatdesktop.client.ui.ChatView;
 
 import java.io.IOException;
 
 public class ClientApp extends Application {
-
+    private Stage stage;
     private static final String HOST = System.getenv().getOrDefault("SERVER_HOST", "127.0.0.1");
     private static final int PORT = Integer.parseInt(System.getenv().getOrDefault("SERVER_PORT", "9000"));
 
@@ -32,6 +33,7 @@ public class ClientApp extends Application {
 
     @Override
     public void start(Stage stage) {
+        this.stage = stage;
         usernameField.setPromptText("Nom d'utilisateur");
         passwordField.setPromptText("Mot de passe");
         statusLabel.setWrapText(true);
@@ -53,6 +55,7 @@ public class ClientApp extends Application {
         stage.setTitle("Chat Desktop - Connexion");
         stage.setScene(new Scene(root, 360, 320));
         stage.show();
+
     }
 
     private void submit(boolean register) {
@@ -84,10 +87,10 @@ public class ClientApp extends Application {
     private void onPacket(Packet packet) {
         setBusy(false);
         if (packet instanceof Packet.AuthResponse response) {
-            passwordField.clear();
-            statusLabel.setStyle("-fx-text-fill: green;");
-            statusLabel.setText("Connecté : " + response.user().getUsername()
-                    + " (l'écran de discussion arrive à la prochaine feature)");
+            ChatView chat = new ChatView(connection, response.user());
+            stage.setTitle("Chat Desktop - " + response.user().getUsername());
+            stage.setScene(new Scene(chat.getRoot(), 900, 600));
+            stage.centerOnScreen();
         } else if (packet instanceof Packet.ErrorResponse error) {
             showError(error.message());
         }
